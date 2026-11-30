@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { spawn, execFileSync } from "node:child_process";
 import { DatabaseSync } from "node:sqlite";
+import { discoveryPort, notebookDiscoveryKey } from "./notebook-discovery.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const parent = resolve(repo, "..");
@@ -95,6 +96,7 @@ for (const file of [
   "backend/package-lock.json",
   "scripts/test-phone.mjs",
   "scripts/connection-summary.mjs",
+  "scripts/notebook-discovery.mjs",
   "scripts/firewall-phone.ps1",
 ])
   copy(join(repo, file), join(appOut, file));
@@ -107,6 +109,7 @@ for (const file of [
   "rede-esp-notebook.md",
   "rede-esp-notebook-validacao.md",
   "instalacao-configuracao.md",
+  "pacote-notebook.md",
   "operacao.md",
   "integracao-esp-fisico.md",
 ])
@@ -159,6 +162,34 @@ for (const item of capture)
     throw new Error(
       "Configuracao mudou durante captura. Refazer em uma pasta nova.",
     );
+console.log("Exportando a interface web integrada para uso offline...");
+execFileSync(
+  process.execPath,
+  [
+    join(repo, "node_modules/expo/bin/cli"),
+    "export",
+    "--platform",
+    "web",
+    "--clear",
+    "--output-dir",
+    join(appOut, "dist"),
+  ],
+  {
+    cwd: repo,
+    stdio: "inherit",
+    windowsHide: true,
+    env: {
+      ...process.env,
+      APP_VARIANT: "integrated",
+      EXPO_NO_DOTENV: "1",
+      EXPO_OFFLINE: "1",
+      EXPO_PUBLIC_BACKEND_URL: "",
+      EXPO_PUBLIC_SAMAHI_NOTEBOOK_WEB: "1",
+    },
+  },
+);
+if (!existsSync(join(appOut, "dist/index.html")))
+  throw new Error("A exportação web não gerou index.html.");
 cpSync(runtime, join(output, "runtime"), { recursive: true });
 copy(sums, join(output, "NODE-SHASUMS256.txt"));
 const template = join(repo, "scripts/notebook-package");
@@ -173,6 +204,12 @@ for (const entry of readdirSync(template)) {
   writeFileSync(target, body);
 }
 const apConfig = join(repo, "integration/esp32/samahi_esp32/network_config.h");
+const discoveryKey = notebookDiscoveryKey(repo);
+if (discoveryKey)
+  writeFileSync(
+    join(appOut, "backend/data/notebook-discovery-key"),
+    discoveryKey + "\n",
+  );
 if (existsSync(apConfig)) {
   const content = readFileSync(apConfig, "utf8");
   const value = (key) =>
@@ -233,7 +270,8 @@ const files = listFiles(output).map((path) => {
     bytes: statSync(path).size,
     sha256: sha(readFileSync(path)),
     mutable:
-      name.startsWith("tcc-maquete-app/backend/data/") ||
+      (name.startsWith("tcc-maquete-app/backend/data/") &&
+        name !== "tcc-maquete-app/backend/data/notebook-discovery-key") ||
       name.startsWith("samahi-node-red/data/"),
   };
 });
@@ -254,6 +292,8 @@ const manifest = {
     source: `https://nodejs.org/download/release/${runtimeVersion}/`,
   },
   dependencies: "npm ci --omit=dev --ignore-scripts a partir dos lockfiles",
+  web: { entry: "tcc-maquete-app/dist/index.html", backendPort: 3002 },
+  discovery: discoveryKey ? { port: discoveryPort } : null,
   snapshots,
   files,
 };

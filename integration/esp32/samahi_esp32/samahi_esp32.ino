@@ -28,7 +28,7 @@ const int GAS_LIMIAR_TESTE_ADC = SamahiAlarm::ON_ADC;
 SamahiAlarm::State alarmeGas;
 uint32_t inicioPisca = 0;
 uint32_t ultimaTentativaRgb = 0;
-const char* FIRMWARE_VERSION = "samahi-ap-sta-2026.11.22";
+const char* FIRMWARE_VERSION = "samahi-anuncio-2026.11.30";
 int gasRawAdc = 0;
 bool gasLido = false;
 unsigned long ultimaLeituraGas = 0;
@@ -169,7 +169,7 @@ void receberTriagem(const String& id, const String& acao) {
 void receberComando() {
   int tamanho = udp.parsePacket();
   if (tamanho <= 0) return;
-  // Restringir comandos ao PC configurado e a origem UDP do fluxo de bancada.
+  // Restringir comandos ao destino manual ou descoberto e a porta do fluxo.
   if (!SamahiNetwork::accepts(udp.remoteIP()) || udp.remotePort() != PORTA_NODE_RED || tamanho > 100) {
     while (udp.available()) udp.read();
     return;
@@ -336,6 +336,7 @@ void loop() {
     Serial.print("IP ESP32: "); Serial.println(WiFi.localIP());
     Serial.println("UDP 4211 pronto; telemetria para o PC na porta 4210.");
   }
+  SamahiNetwork::discover();
   receberComando();
   if (agora - ultimoEnvio >= 2000) {
     ultimoEnvio = agora;

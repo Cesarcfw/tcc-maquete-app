@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { connectionSummary } from "../scripts/connection-summary.mjs";
 import { createCore, fail, text, roomInput, groups, levels } from "./core.mjs";
@@ -8,6 +10,11 @@ import lightingSchedule from "../shared/lighting-schedule.cjs";
 import deviceContract from "../shared/device-contract.cjs";
 
 export async function createApp(options = {}) {
+  const webRoot = options.webRoot || process.env.SAMAHI_WEB_ROOT;
+  if (webRoot && !existsSync(resolve(webRoot, "index.html")))
+    throw new Error(
+      "Interface web ausente no pacote. Confira a extração do ZIP.",
+    );
   const core = await createCore(options);
   const { auth, db, record, allowed } = core;
   const app = express();
@@ -529,6 +536,7 @@ export async function createApp(options = {}) {
         .map((r) => ({ ...r, detail: JSON.parse(r.detail) })),
     );
   });
+  if (webRoot) app.use(express.static(resolve(webRoot), { redirect: false }));
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     const duplicate = String(error.message).includes("UNIQUE constraint");

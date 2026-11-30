@@ -1,5 +1,6 @@
 // Ensaio da entrega em portas e dados temporarios: nao comanda o ESP real.
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { createServer } from "node:net";
 import { createSocket } from "node:dgram";
 import { spawn } from "node:child_process";
@@ -10,6 +11,53 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const pack = resolve(process.argv[2]);
+const appRoot = join(pack, "tcc-maquete-app");
+const { notebookDiscoveryKey, startNotebookDiscovery } = await import(
+  pathToFileURL(join(appRoot, "scripts/notebook-discovery.mjs")).href
+);
+const discoveryKey = notebookDiscoveryKey(appRoot);
+if (discoveryKey) {
+  const client = createSocket("udp4");
+  client.bind(4213, "127.0.0.1");
+  await once(client, "listening");
+  const first = once(client, "message", {
+    signal: AbortSignal.timeout(2000),
+  });
+  const responder = startNotebookDiscovery({
+    host: "127.0.0.1",
+    netmask: "255.255.255.255",
+    key: discoveryKey,
+    port: 0,
+  });
+  try {
+    function signed(body) {
+      return `${body} ${createHmac("sha256", discoveryKey).update(body).digest("hex")}`;
+    }
+    const [beacon, origin] = await first;
+    assert.equal(beacon.toString(), signed("SAMAHI-ANNOUNCE-v1 127.0.0.1"));
+    assert.equal(origin.port, responder.address().port);
+    const nonce = "0123456789abcdef0123456789abcdef";
+    const received = once(client, "message", {
+      signal: AbortSignal.timeout(2000),
+    });
+    client.send(
+      `SAMAHI-FIND-v1 ${nonce}`,
+      responder.address().port,
+      "127.0.0.1",
+    );
+    const [payload] = await received;
+    assert.equal(
+      payload.toString(),
+      signed(`SAMAHI-NOTEBOOK-v1 ${nonce} 127.0.0.1`),
+    );
+    console.log(
+      "APROVADO: iniciador anuncia o IP com HMAC e responde ao desafio direto do ESP.",
+    );
+  } finally {
+    client.close();
+    responder.close();
+  }
+}
 const scratch = mkdtempSync(join(tmpdir(), "samahi-package-check-"));
 const tcp = async () => {
   const s = createServer();
@@ -99,16 +147,35 @@ try {
   const { createApp } = await import(
     pathToFileURL(join(pack, "tcc-maquete-app/backend/server.mjs")).href
   );
+  const backendURL = `http://127.0.0.1:${backendPort}`;
   core = await createApp({
     dataDir,
-    baseURL: `http://127.0.0.1:${backendPort}`,
+    baseURL: backendURL,
+    origins: [backendURL],
     nodeRedURL: `http://127.0.0.1:${nrPort}`,
+    webRoot: join(pack, "tcc-maquete-app/dist"),
   });
   server = core.app.listen(backendPort, "127.0.0.1");
   await once(server, "listening");
-  const response = await fetch(`http://127.0.0.1:${backendPort}/health`);
+  const response = await fetch(`${backendURL}/health`);
   assert.equal(response.status, 200);
   assert.equal((await response.json()).service, "samahi-backend");
+  const page = await fetch(`${backendURL}/`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-type"), /text\/html/);
+  const script = (await page.text()).match(/<script[^>]*\bsrc="([^"]+\.js)"/i);
+  assert.ok(script, "HTML precisa referenciar o JavaScript exportado.");
+  const bundleURL = new URL(script[1], backendURL);
+  assert.equal(bundleURL.origin, backendURL);
+  const bundle = await fetch(bundleURL);
+  assert.equal(bundle.status, 200);
+  assert.match(bundle.headers.get("content-type"), /javascript/);
+  assert.ok((await bundle.arrayBuffer()).byteLength > 0);
+  assert.equal((await fetch(`${backendURL}/api/rooms`)).status, 401);
+  assert.equal(
+    (await fetch(`${backendURL}/backend/data/samahi.sqlite`)).status,
+    404,
+  );
   assert.ok(
     core.db.prepare("SELECT count(*) AS n FROM user").get().n > 0,
     "Snapshot precisa preservar contas.",
@@ -118,13 +185,17 @@ try {
     "Snapshot precisa preservar quartos.",
   );
   console.log(
-    "APROVADO: Node-RED completo com tipos locais; API fisica 503 sem ESP; backend restaurado, contas/quartos e health 200.",
+    "APROVADO: Node-RED completo, API fisica 503 sem ESP, contas/quartos restaurados e web local com JavaScript na mesma origem da API protegida.",
   );
   console.log(
     "Todos os dados e portas desse ensaio foram isolados. Nenhum comando foi enviado ao hardware.",
   );
 } finally {
-  if (server) await new Promise((ok) => server.close(ok));
+  if (server)
+    await new Promise((ok) => {
+      server.close(ok);
+      server.closeAllConnections();
+    });
   core?.db.close();
   if (child && child.exitCode === null) {
     const stopped = once(child, "exit");
