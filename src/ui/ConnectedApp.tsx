@@ -1,5 +1,13 @@
-import { useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TextInput as NativeTextInput,
+  View,
+} from "react-native";
 import {
   Button,
   ActivityIndicator,
@@ -35,6 +43,27 @@ const defaultPreferences: Preferences = {
 };
 
 export default function ConnectedApp() {
+  const loginScroll = useRef<ScrollView>(null);
+  const revealLoginInput = useCallback(() => {
+    if (Platform.OS === "web") return;
+    requestAnimationFrame(() => {
+      const focused = NativeTextInput.State.currentlyFocusedInput();
+      if (focused)
+        loginScroll.current?.scrollResponderScrollNativeHandleToKeyboard(
+          focused,
+          20,
+          true,
+        );
+    });
+  }, []);
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const subscription = Keyboard.addListener(
+      "keyboardDidShow",
+      revealLoginInput,
+    );
+    return () => subscription.remove();
+  }, [revealLoginInput]);
   const { preferences, ready, status, warning, update } =
     usePreferences(defaultPreferences);
   const { dark, reduceMotion } = preferences;
@@ -154,62 +183,70 @@ export default function ConnectedApp() {
             style={[styles.flex, { backgroundColor: theme.colors.background }]}
           >
             <WebInputTheme />
-            <ScrollView
-              contentContainerStyle={styles.login}
-              keyboardShouldPersistTaps="handled"
+            <KeyboardAvoidingView
+              style={styles.flex}
+              behavior={Platform.select({ android: "height", ios: "padding" })}
             >
-              <View style={styles.themeControl}>
-                <IconButton
-                  icon={dark ? "weather-sunny" : "weather-night"}
-                  accessibilityLabel={
-                    dark ? "Ativar tema claro" : "Ativar tema escuro"
-                  }
-                  onPress={() => setDark(!dark)}
-                />
-              </View>
-              <LoginPresentation>
-                <LoginForm
-                  address={address}
-                  setAddress={setAddress}
-                  preferenceStatus={status}
-                  email={email}
-                  setEmail={setEmail}
-                  password={password}
-                  setPassword={setPassword}
-                  message={message}
-                  busy={busy}
-                  onSubmit={() =>
-                    act(async () => {
-                      const url = backendAddress(address);
-                      const login = await backendRequest<{ user: Account }>(
-                        url,
-                        "/api/auth/sign-in/email",
-                        null,
-                        { email: email.trim(), password },
-                      );
-                      if (!login.token)
-                        throw new Error(
-                          "Servidor não retornou a sessão do aplicativo.",
-                        );
-                      const [identity, list] = await Promise.all([
-                        backendRequest<Account>(url, "/api/me", login.token),
-                        backendRequest<SavedRoom[]>(
+              <ScrollView
+                ref={loginScroll}
+                onLayout={revealLoginInput}
+                contentContainerStyle={styles.login}
+                keyboardShouldPersistTaps="handled"
+              >
+                <View style={styles.themeControl}>
+                  <IconButton
+                    icon={dark ? "weather-sunny" : "weather-night"}
+                    accessibilityLabel={
+                      dark ? "Ativar tema claro" : "Ativar tema escuro"
+                    }
+                    onPress={() => setDark(!dark)}
+                  />
+                </View>
+                <LoginPresentation>
+                  <LoginForm
+                    address={address}
+                    onFieldFocus={revealLoginInput}
+                    setAddress={setAddress}
+                    preferenceStatus={status}
+                    email={email}
+                    setEmail={setEmail}
+                    password={password}
+                    setPassword={setPassword}
+                    message={message}
+                    busy={busy}
+                    onSubmit={() =>
+                      act(async () => {
+                        const url = backendAddress(address);
+                        const login = await backendRequest<{ user: Account }>(
                           url,
-                          "/api/rooms",
-                          login.token,
-                        ),
-                      ]);
-                      setBase(url);
-                      setToken(login.token);
-                      setAccount(identity.data);
-                      setRooms(list.data);
-                      setPassword("");
-                      setMessage("");
-                    })
-                  }
-                />
-              </LoginPresentation>
-            </ScrollView>
+                          "/api/auth/sign-in/email",
+                          null,
+                          { email: email.trim(), password },
+                        );
+                        if (!login.token)
+                          throw new Error(
+                            "Servidor não retornou a sessão do aplicativo.",
+                          );
+                        const [identity, list] = await Promise.all([
+                          backendRequest<Account>(url, "/api/me", login.token),
+                          backendRequest<SavedRoom[]>(
+                            url,
+                            "/api/rooms",
+                            login.token,
+                          ),
+                        ]);
+                        setBase(url);
+                        setToken(login.token);
+                        setAccount(identity.data);
+                        setRooms(list.data);
+                        setPassword("");
+                        setMessage("");
+                      })
+                    }
+                  />
+                </LoginPresentation>
+              </ScrollView>
+            </KeyboardAvoidingView>
           </SafeAreaView>
         )}
       </PaperProvider>
@@ -219,6 +256,7 @@ export default function ConnectedApp() {
 
 function LoginForm({
   address,
+  onFieldFocus,
   setAddress,
   preferenceStatus,
   email,
@@ -230,6 +268,7 @@ function LoginForm({
   onSubmit,
 }: {
   address: string;
+  onFieldFocus: () => void;
   setAddress: (v: string) => void;
   preferenceStatus: "idle" | "saving" | "saved" | "error";
   email: string;
@@ -269,6 +308,7 @@ function LoginForm({
         keyboardType="email-address"
         autoComplete="email"
         value={email}
+        onFocus={onFieldFocus}
         onChangeText={setEmail}
         disabled={busy}
         left={<TextInput.Icon icon="email-outline" />}
@@ -280,6 +320,7 @@ function LoginForm({
         autoCapitalize="none"
         autoComplete="current-password"
         value={password}
+        onFocus={onFieldFocus}
         onChangeText={setPassword}
         disabled={busy}
         onSubmitEditing={onSubmit}
@@ -321,9 +362,13 @@ function LoginForm({
           <TextInput
             mode="outlined"
             label="Endereço do servidor"
+            accessibilityLabel="Endereço do servidor"
             autoCapitalize="none"
+            autoCorrect={false}
+            selectTextOnFocus
             keyboardType="url"
             value={address}
+            onFocus={onFieldFocus}
             onChangeText={setAddress}
             disabled={busy}
             error={!validAddress}
