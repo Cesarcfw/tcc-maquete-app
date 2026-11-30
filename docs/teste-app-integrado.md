@@ -42,6 +42,11 @@ Para o APK instalado, use `Iniciar-SAMAHI-Notebook.cmd` no repositório ou `02-I
 
 Use cenário de ensaio e contas fictícias. Ao terminar, retorne Node-RED a normal e registre configurações alteradas para não confundir o próximo colega.
 
+### Navegação em janela baixa e edição do endereço
+
+- No navegador, reduza a altura da janela até parte do menu lateral ficar fora da área visível. Role o menu e abra **Conta**. Em uma janela estreita, navegue pela barra inferior.
+- No Android, abra **Configurar conexão** na tela de entrada e toque em **Endereço do servidor**. Com o teclado aberto, confira se o campo fica visível e se o endereço pode ser selecionado, substituído e salvo. Repita com uma tela de pouca altura e com o teclado já aberto em outro campo.
+
 ## Registrar o resultado
 
 Anotar data, commit/build, Expo Go ou APK, aparelho/Android, firmware, modo de rede, origem dos dados, condição de teste e resultado observado. Distinguir ACK reportado da resposta física do LED. Guardar IPs e dados da instalação no registro restrito à equipe.

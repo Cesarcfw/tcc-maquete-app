@@ -3,6 +3,11 @@
 
 ## Não lançado
 
+### APK integrado 1.0.1
+
+- O formulário de login acompanha a abertura do teclado e rola até o campo em edição. Tocar no endereço do servidor seleciona o texto para facilitar a troca.
+- A barra lateral do SAMAHI tem rolagem própria em janelas baixas. A barra inferior atende janelas estreitas.
+
 ### APK integrado 1.0.0
 
 - Primeira candidata à entrega do protótipo do TCC. Android com versionCode 7, pacote e perfil integrado já usados na versão anterior.

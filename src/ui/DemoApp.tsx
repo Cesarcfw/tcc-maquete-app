@@ -1295,62 +1295,67 @@ function DemoApp({
                 },
               ]}
             >
-              <Brand />
-              <Text
-                variant="labelSmall"
-                style={[s.sectionLabel, { color: colors.onSurfaceVariant }]}
+              <ScrollView
+                style={s.flex}
+                contentContainerStyle={s.sidebarScroll}
               >
-                AMBIENTES
-              </Text>
-              {nav("Quartos")}
-              <Text
-                variant="labelSmall"
-                style={[s.sectionLabel, { color: colors.onSurfaceVariant }]}
-              >
-                QUARTO SELECIONADO
-              </Text>
-              {(
-                [
-                  "Painel",
-                  "Iluminação",
-                  "Sensores",
-                  "Manchester",
-                  "Histórico",
-                ] as Screen[]
-              ).map(nav)}
-              {user.admin && (
-                <>
-                  <Divider style={s.divider} />
-                  <Text
-                    variant="labelSmall"
-                    style={{ color: colors.onSurfaceVariant }}
-                  >
-                    ADMINISTRAÇÃO
-                  </Text>
-                  {nav("Conexões")}
-                  {nav("Usuários")}
-                </>
-              )}
-              <View style={s.sidebarFooter}>
-                {nav("Conta")}
-                <View style={s.row}>
-                  <Avatar.Text size={32} label={user.name.slice(0, 1)} />
-                  <View style={s.flex}>
-                    <Text variant="titleSmall">{user.name}</Text>
-                    <Text variant="bodySmall">
-                      {user.admin ? "Administrador" : "Usuário"} ·{" "}
-                      {workspace ? "conta autenticada" : "demonstração"}
-                    </Text>
-                  </View>
-                </View>
-                <Button
-                  icon="logout"
-                  mode="text"
-                  onPress={() => changeSession(null)}
+                <Brand />
+                <Text
+                  variant="labelSmall"
+                  style={[s.sectionLabel, { color: colors.onSurfaceVariant }]}
                 >
-                  {workspace ? "Sair da conta" : "Trocar perfil"}
-                </Button>
-              </View>
+                  AMBIENTES
+                </Text>
+                {nav("Quartos")}
+                <Text
+                  variant="labelSmall"
+                  style={[s.sectionLabel, { color: colors.onSurfaceVariant }]}
+                >
+                  QUARTO SELECIONADO
+                </Text>
+                {(
+                  [
+                    "Painel",
+                    "Iluminação",
+                    "Sensores",
+                    "Manchester",
+                    "Histórico",
+                  ] as Screen[]
+                ).map(nav)}
+                {user.admin && (
+                  <>
+                    <Divider style={s.divider} />
+                    <Text
+                      variant="labelSmall"
+                      style={{ color: colors.onSurfaceVariant }}
+                    >
+                      ADMINISTRAÇÃO
+                    </Text>
+                    {nav("Conexões")}
+                    {nav("Usuários")}
+                  </>
+                )}
+                <View style={s.sidebarFooter}>
+                  {nav("Conta")}
+                  <View style={s.row}>
+                    <Avatar.Text size={32} label={user.name.slice(0, 1)} />
+                    <View style={s.flex}>
+                      <Text variant="titleSmall">{user.name}</Text>
+                      <Text variant="bodySmall">
+                        {user.admin ? "Administrador" : "Usuário"} ·{" "}
+                        {workspace ? "conta autenticada" : "demonstração"}
+                      </Text>
+                    </View>
+                  </View>
+                  <Button
+                    icon="logout"
+                    mode="text"
+                    onPress={() => changeSession(null)}
+                  >
+                    {workspace ? "Sair da conta" : "Trocar perfil"}
+                  </Button>
+                </View>
+              </ScrollView>
             </View>
           )}
           <View style={s.flex}>
@@ -2377,7 +2382,8 @@ const s = StyleSheet.create({
   root: { flex: 1 },
   shell: { flex: 1, flexDirection: "row" },
   flex: { flex: 1, minWidth: 0 },
-  sidebar: { width: 248, padding: 16, gap: 6, borderRightWidth: 1 },
+  sidebar: { width: 248, minHeight: 0, flexShrink: 0, borderRightWidth: 1 },
+  sidebarScroll: { flexGrow: 1, padding: 16, gap: 6 },
   sidebarFooter: { marginTop: "auto", gap: 10, paddingTop: 16 },
   sectionLabel: { marginTop: 20, marginBottom: 8, letterSpacing: 1 },
   navButton: { borderRadius: 10 },
