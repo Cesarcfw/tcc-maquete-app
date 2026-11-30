@@ -37,7 +37,11 @@ import type { Preferences } from "../services/preferences";
 
 const defaultPreferences: Preferences = {
   version: 1,
-  backendUrl: process.env.EXPO_PUBLIC_BACKEND_URL || "http://127.0.0.1:3001",
+  backendUrl:
+    process.env.EXPO_PUBLIC_SAMAHI_NOTEBOOK_WEB === "1" &&
+    typeof window !== "undefined"
+      ? window.location.origin
+      : process.env.EXPO_PUBLIC_BACKEND_URL || "http://127.0.0.1:3001",
   dark: true,
   reduceMotion: false,
 };

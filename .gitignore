@@ -8,6 +8,7 @@ SAMAHI-Notebook-*-PRIVADO.zip
 **/wifi_config.h
 **/ota_config.h
 **/network_config.h
+**/discovery_key.h
 *.sqlite
 *.sqlite-*
 *.sqlite3

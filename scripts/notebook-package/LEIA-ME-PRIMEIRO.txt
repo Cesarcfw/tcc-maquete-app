@@ -1,24 +1,25 @@
 SAMAHI — PACOTE PRIVADO DO NOTEBOOK / WINDOWS 10 OU 11, 64 BITS
 
 O QUE JA VEM PRONTO
-Node.js portatil, dependencias do backend e Node-RED, fluxo fisico, configuracoes de iluminacao, copia consistente das contas/quartos/historico do app e do historico da bancada. Nao precisa instalar Node, VS Code, Arduino IDE ou Expo no notebook para executar os servicos. Nao precisa baixar dependencias.
+Site do SAMAHI para uso local, Node.js portatil, backend e Node-RED com dependencias, fluxo fisico, configuracoes de iluminacao e copia consistente dos bancos. O notebook pode rodar o conjunto sem internet.
 
 COMO USAR
 1. Extraia TODO o ZIP para uma pasta curta e gravavel, por exemplo C:\SAMAHI. Nao execute dentro do ZIP. Nao separe as pastas runtime, tcc-maquete-app e samahi-node-red.
 2. Abra 01-VERIFICAR-PACOTE.cmd. Aguarde a confirmacao. Ele confere arquivos e bancos, sem mudar dados nem abrir a comunicacao com o ESP.
 3. Ligue o ESP. Conecte notebook e telefone ao mesmo Wi-Fi: ambos na rede propria do ESP ou ambos no Wi-Fi externo. A rede propria exige que o firmware AP+STA ja tenha sido gravado. O pacote nao grava o ESP automaticamente.
-4. Abra 02-INICIAR-SAMAHI.cmd. Se aparecer uma lista de interfaces, escolha o Wi-Fi usado pelo telefone/ESP. Ele inicia Node-RED e backend, sem Expo. Nao feche essa janela durante a apresentacao.
+4. Abra 02-INICIAR-SAMAHI.cmd. Se aparecer uma lista de interfaces, escolha o Wi-Fi usado pelo telefone e pelo ESP. Ele inicia a interface web, o backend e o Node-RED. Mantenha a janela aberta durante a apresentacao.
 5. Copie a URL mostrada em COLOQUE NO APP para Configurar conexao no APK integrado do telefone. Use a porta mostrada, normalmente 3002, e entre com sua conta e senha ja existentes. Nao use a edicao SAMAHI Avaliacao para controlar o hardware.
-6. No portal do ESP, informe o IP deste notebook mostrado no console, no campo da rede escolhida. AP e STA nao fazem ponte automatica entre redes. Consulte o guia em tcc-maquete-app\docs\rede-esp-notebook.md. Para a rede propria, os dados de acesso estao no arquivo PRIVADO\REDE-DO-ESP.txt, quando incluido.
+   No notebook, abra a URL indicada em ABRA NO NAVEGADOR e entre com sua conta. A pagina usa o mesmo backend do telefone.
+6. No portal do ESP com firmware pareado, escolha a rede do notebook e o modo Automaticamente. Confira o IP mostrado em Estado. Para firmware antigo ou rede que bloqueia descoberta, use IP manual. Os dados iniciais do AP e do portal estao em PRIVADO\REDE-DO-ESP.txt, quando incluido. O portal permite trocar essas senhas separadamente.
 7. Se a URL /health nao abrir no navegador do telefone, clique com o botao direito em 03-LIBERAR-ACESSO-TELEFONE.cmd e escolha Executar como administrador. O iniciador precisa ter sido executado antes para registrar a interface. Ele libera apenas as portas do SAMAHI para aquela interface/sub-rede; nao desliga o firewall.
 8. Confira login, quarto, leituras recentes e comandos com confirmacao do ESP. Enter no console mostra novamente a URL. Ctrl+C encerra os servicos abertos pelo iniciador; confirme S se o Windows perguntar sobre encerrar o arquivo em lotes.
 
 PAINEL NODE-RED NO NOTEBOOK
 http://127.0.0.1:1880 — editor somente local.
-O app usa o IP do NOTEBOOK com porta 3002; nao usa o IP do ESP nem a porta 1880.
+O site e o app integrado usam o IP do NOTEBOOK com porta 3002.
 
 SE TROCAR DE REDE
-Encerre os servicos com Ctrl+C, conecte-se a rede nova e abra o iniciador novamente. Atualize IP no app, destino no portal do ESP e regra de firewall se necessario. Nao ha IP unico garantido em todas as redes.
+Se o IP mudar na mesma interface, o iniciador mostra a nova URL e o ESP volta a descobrir o notebook. Abra o novo endereco no navegador e atualize o endereco salvo pelo APK. Ao mudar de interface, abra o iniciador novamente e refaca a regra de firewall para a nova interface.
 
 DADOS PRIVADOS E BACKUP
 Este pacote contem hashes de senha, contas, permissoes, historicos e o segredo do servidor. Se incluido, PRIVADO contem a senha do AP do ESP. Envie apenas ao seu proprio notebook, de forma privada; nao publique no GitHub, Trello ou link aberto. O pacote nao e criptografado.

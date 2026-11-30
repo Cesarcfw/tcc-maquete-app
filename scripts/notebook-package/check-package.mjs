@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve, dirname, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { createRequire } from "node:module";
 
@@ -26,6 +26,16 @@ try {
     if (hash !== entry.sha256)
       throw new Error(`Arquivo alterado/incompleto: ${entry.path}`);
     checked++;
+  }
+  if (!existsSync(resolve(root, "tcc-maquete-app/dist/index.html")))
+    throw new Error("Interface web ausente no pacote.");
+  if (manifest.discovery) {
+    const app = resolve(root, "tcc-maquete-app");
+    const { notebookDiscoveryKey } = await import(
+      pathToFileURL(resolve(app, "scripts/notebook-discovery.mjs")).href
+    );
+    if (!notebookDiscoveryKey(app))
+      throw new Error("Chave de descoberta ausente ou inválida.");
   }
   for (const relative of [
     "tcc-maquete-app/backend/data/samahi.sqlite",

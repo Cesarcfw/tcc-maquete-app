@@ -8,6 +8,17 @@
 - O formulário de login acompanha a abertura do teclado e rola até o campo em edição. Tocar no endereço do servidor seleciona o texto para facilitar a troca.
 - A barra lateral do SAMAHI tem rolagem própria em janelas baixas. A barra inferior atende janelas estreitas.
 
+### Descoberta do notebook e senhas do ESP
+
+- O iniciador anuncia na rede o IP assinado do notebook. O ESP consulta diretamente o endereço anunciado e só o usa após a resposta autenticada.
+- O ESP32 localiza o iniciador SAMAHI na rede selecionada com resposta assinada, volta a buscar após perder contato e oferece configuração manual no portal.
+- O iniciador reapresenta a URL ao detectar outro IPv4 na interface usada pelo APK. O portal mantém senhas independentes para o ponto de acesso do ESP, o login `admin` e o Wi-Fi externo.
+
+### Interface web no pacote portátil
+
+- O iniciador do ZIP serve o site e a API no mesmo endereço local. O navegador e o APK integrado podem usar o mesmo backend, banco e fluxo Node-RED, sem outro terminal ou internet.
+- A exportação web é incluída no manifesto de integridade. O ensaio portátil verifica a página, o JavaScript exportado e a exigência de autenticação da API.
+
 ### APK integrado 1.0.0
 
 - Primeira candidata à entrega do protótipo do TCC. Android com versionCode 7, pacote e perfil integrado já usados na versão anterior.
